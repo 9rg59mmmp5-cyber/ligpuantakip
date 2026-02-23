@@ -1,410 +1,445 @@
-import { LeagueData } from './types';
+import React, { useState, useMemo, useEffect } from 'react';
+import { LEAGUES } from './constants';
+import { calculateLiveStandings } from './utils';
+import { Match } from './types';
+import StandingsTable from './components/StandingsTable';
+import FixtureList from './components/FixtureList';
+import { BarChart3, ArrowDown, Image, Smartphone, Calendar, Trophy, ChevronDown, CheckCircle2, X, Share, Settings } from 'lucide-react';
+import CombinedStandingsExport from './components/CombinedStandingsExport';
 
-// --- KARABÜK İDMAN YURDU DATA (TFF 3. LİG 3. GRUP) ---
-// Updated based on Week 21 Image
-const KARABUK_TEAMS = [
-  { id: 1, name: "Sebat Gençlik Spor", played: 21, won: 15, drawn: 6, lost: 0, gf: 45, ga: 16, gd: 29, pts: 51, form: [] },
-  { id: 2, name: "52 Orduspor FK", played: 21, won: 14, drawn: 3, lost: 4, gf: 52, ga: 20, gd: 32, pts: 45, form: [] },
-  { id: 3, name: "Fatsa Belediyespor", played: 21, won: 12, drawn: 3, lost: 6, gf: 27, ga: 19, gd: 8, pts: 39, form: [] },
-  { id: 4, name: "Yozgat Belediye Bozokspor", played: 21, won: 11, drawn: 4, lost: 6, gf: 43, ga: 21, gd: 22, pts: 37, form: [] },
-  { id: 5, name: "TCH Group Zonguldakspor", played: 21, won: 10, drawn: 5, lost: 6, gf: 34, ga: 17, gd: 17, pts: 35, form: [] },
-  { id: 6, name: "KDZ. Ereğli Belediye Spor", played: 21, won: 9, drawn: 8, lost: 4, gf: 29, ga: 23, gd: 6, pts: 35, form: [] },
-  { id: 7, name: "Düzce Cam Düzce Spor", played: 21, won: 8, drawn: 5, lost: 8, gf: 24, ga: 25, gd: -1, pts: 29, form: [] },
-  { id: 8, name: "Pazar Spor", played: 21, won: 7, drawn: 7, lost: 7, gf: 20, ga: 25, gd: -5, pts: 28, form: [] },
-  { id: 9, name: "Tokat Belediye Spor", played: 21, won: 7, drawn: 5, lost: 9, gf: 21, ga: 24, gd: -3, pts: 26, form: [] },
-  { id: 10, name: "1926 Bulancakspor", played: 21, won: 6, drawn: 5, lost: 10, gf: 22, ga: 37, gd: -15, pts: 23, form: [] },
-  { id: 11, name: "Orduspor 1967 A.Ş", played: 21, won: 5, drawn: 7, lost: 9, gf: 21, ga: 35, gd: -14, pts: 22, form: [] },
-  { id: 12, name: "Karabük İdman Yurdu Spor", played: 21, won: 6, drawn: 4, lost: 11, gf: 20, ga: 38, gd: -18, pts: 22, form: [] },
-  { id: 13, name: "Amasya Spor FK", played: 21, won: 5, drawn: 5, lost: 11, gf: 18, ga: 31, gd: -13, pts: 20, form: [] },
-  { id: 14, name: "Artvin Hopaspor", played: 21, won: 5, drawn: 4, lost: 12, gf: 20, ga: 33, gd: -13, pts: 19, form: [] },
-  { id: 15, name: "Çayeli Spor Kulübü", played: 21, won: 3, drawn: 8, lost: 10, gf: 17, ga: 31, gd: -14, pts: 17, form: [] },
-  { id: 16, name: "Giresun Spor", played: 21, won: 3, drawn: 5, lost: 13, gf: 19, ga: 37, gd: -18, pts: 14, form: [] },
-];
-
-const KARABUK_FIXTURES = [
-  // Week 22
-  { id: 'k22_1', week: 22, homeTeamId: 3, awayTeamId: 8, homeScore: null, awayScore: null, isPlayed: false }, // Fatsa vs Pazar
-  { id: 'k22_2', week: 22, homeTeamId: 6, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Ereğli vs 52 Ordu
-  { id: 'k22_3', week: 22, homeTeamId: 1, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Sebat vs Tokat
-  { id: 'k22_4', week: 22, homeTeamId: 4, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Yozgat vs Amasya
-  { id: 'k22_5', week: 22, homeTeamId: 10, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Bulancak vs Zonguldak
-  { id: 'k22_6', week: 22, homeTeamId: 15, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Çayeli vs Karabük
-  { id: 'k22_7', week: 22, homeTeamId: 14, awayTeamId: 16, homeScore: null, awayScore: null, isPlayed: false }, // Hopa vs Giresun
-  { id: 'k22_8', week: 22, homeTeamId: 11, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Orduspor 1967 vs Düzce
-
-  // Week 23
-  { id: 'k23_1', week: 23, homeTeamId: 13, awayTeamId: 15, homeScore: null, awayScore: null, isPlayed: false }, // Amasya vs Çayeli
-  { id: 'k23_2', week: 23, homeTeamId: 12, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Karabük vs Bulancak
-  { id: 'k23_3', week: 23, homeTeamId: 2, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // 52 Ordu vs Hopa
-  { id: 'k23_4', week: 23, homeTeamId: 7, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Düzce vs Sebat
-  { id: 'k23_5', week: 23, homeTeamId: 8, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Pazar vs Yozgat
-  { id: 'k23_6', week: 23, homeTeamId: 5, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Zonguldak vs Orduspor 1967
-  { id: 'k23_7', week: 23, homeTeamId: 9, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Tokat vs Ereğli
-  { id: 'k23_8', week: 23, homeTeamId: 16, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Giresun vs Fatsa
-
-  // Week 24
-  { id: 'k24_1', week: 24, homeTeamId: 10, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Bulancak vs Amasya
-  { id: 'k24_2', week: 24, homeTeamId: 3, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Fatsa vs 52 Ordu
-  { id: 'k24_3', week: 24, homeTeamId: 14, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Hopa vs Tokat
-  { id: 'k24_4', week: 24, homeTeamId: 6, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Ereğli vs Düzce
-  { id: 'k24_5', week: 24, homeTeamId: 11, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Orduspor 1967 vs Karabük
-  { id: 'k24_6', week: 24, homeTeamId: 8, awayTeamId: 16, homeScore: null, awayScore: null, isPlayed: false }, // Pazar vs Giresun
-  { id: 'k24_7', week: 24, homeTeamId: 1, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Sebat vs Zonguldak
-  { id: 'k24_8', week: 24, homeTeamId: 4, awayTeamId: 15, homeScore: null, awayScore: null, isPlayed: false }, // Yozgat vs Çayeli
-
-  // Week 25
-  { id: 'k25_1', week: 25, homeTeamId: 2, awayTeamId: 8, homeScore: null, awayScore: null, isPlayed: false }, // 52 Ordu vs Pazar
-  { id: 'k25_2', week: 25, homeTeamId: 13, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Amasya vs Orduspor 1967
-  { id: 'k25_3', week: 25, homeTeamId: 15, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Çayeli vs Bulancak
-  { id: 'k25_4', week: 25, homeTeamId: 7, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // Düzce vs Hopa
-  { id: 'k25_5', week: 25, homeTeamId: 16, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Giresun vs Yozgat
-  { id: 'k25_6', week: 25, homeTeamId: 12, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Karabük vs Sebat
-  { id: 'k25_7', week: 25, homeTeamId: 9, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Tokat vs Fatsa
-  { id: 'k25_8', week: 25, homeTeamId: 5, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Zonguldak vs Ereğli
-
-  // Week 26
-  { id: 'k26_1', week: 26, homeTeamId: 3, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Fatsa vs Düzce
-  { id: 'k26_2', week: 26, homeTeamId: 16, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Giresun vs 52 Ordu
-  { id: 'k26_3', week: 26, homeTeamId: 14, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Hopa vs Zonguldak
-  { id: 'k26_4', week: 26, homeTeamId: 6, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Ereğli vs Karabük
-  { id: 'k26_5', week: 26, homeTeamId: 11, awayTeamId: 15, homeScore: null, awayScore: null, isPlayed: false }, // Orduspor 1967 vs Çayeli
-  { id: 'k26_6', week: 26, homeTeamId: 8, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Pazar vs Tokat
-  { id: 'k26_7', week: 26, homeTeamId: 1, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Sebat vs Amasya
-  { id: 'k26_8', week: 26, homeTeamId: 4, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Yozgat vs Bulancak
-
-  // Week 27
-  { id: 'k27_1', week: 27, homeTeamId: 2, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // 52 Ordu vs Yozgat
-  { id: 'k27_2', week: 27, homeTeamId: 13, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Amasya vs Ereğli
-  { id: 'k27_3', week: 27, homeTeamId: 10, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Bulancak vs Orduspor 1967
-  { id: 'k27_4', week: 27, homeTeamId: 15, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Çayeli vs Sebat
-  { id: 'k27_5', week: 27, homeTeamId: 7, awayTeamId: 8, homeScore: null, awayScore: null, isPlayed: false }, // Düzce vs Pazar
-  { id: 'k27_6', week: 27, homeTeamId: 12, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // Karabük vs Hopa
-  { id: 'k27_7', week: 27, homeTeamId: 9, awayTeamId: 16, homeScore: null, awayScore: null, isPlayed: false }, // Tokat vs Giresun
-  { id: 'k27_8', week: 27, homeTeamId: 5, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Zonguldak vs Fatsa
-
-  // Week 28
-  { id: 'k28_1', week: 28, homeTeamId: 2, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // 52 Ordu vs Tokat
-  { id: 'k28_2', week: 28, homeTeamId: 3, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Fatsa vs Karabük
-  { id: 'k28_3', week: 28, homeTeamId: 16, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Giresun vs Düzce
-  { id: 'k28_4', week: 28, homeTeamId: 14, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Hopa vs Amasya
-  { id: 'k28_5', week: 28, homeTeamId: 6, awayTeamId: 15, homeScore: null, awayScore: null, isPlayed: false }, // Ereğli vs Çayeli
-  { id: 'k28_6', week: 28, homeTeamId: 8, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Pazar vs Zonguldak
-  { id: 'k28_7', week: 28, homeTeamId: 1, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Sebat vs Bulancak
-  { id: 'k28_8', week: 28, homeTeamId: 4, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Yozgat vs Orduspor 1967
-
-  // Week 29
-  { id: 'k29_1', week: 29, homeTeamId: 13, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Amasya vs Fatsa
-  { id: 'k29_2', week: 29, homeTeamId: 10, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Bulancak vs Ereğli
-  { id: 'k29_3', week: 29, homeTeamId: 15, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // Çayeli vs Hopa
-  { id: 'k29_4', week: 29, homeTeamId: 7, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Düzce vs 52 Ordu
-  { id: 'k29_5', week: 29, homeTeamId: 12, awayTeamId: 8, homeScore: null, awayScore: null, isPlayed: false }, // Karabük vs Pazar
-  { id: 'k29_6', week: 29, homeTeamId: 11, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Orduspor 1967 vs Sebat
-  { id: 'k29_7', week: 29, homeTeamId: 4, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Yozgat vs Tokat
-  { id: 'k29_8', week: 29, homeTeamId: 5, awayTeamId: 16, homeScore: null, awayScore: null, isPlayed: false }, // Zonguldak vs Giresun
-
-  // Week 30
-  { id: 'k30_1', week: 30, homeTeamId: 2, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // 52 Ordu vs Zonguldak
-  { id: 'k30_2', week: 30, homeTeamId: 3, awayTeamId: 15, homeScore: null, awayScore: null, isPlayed: false }, // Fatsa vs Çayeli
-  { id: 'k30_3', week: 30, homeTeamId: 16, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Giresun vs Karabük
-  { id: 'k30_4', week: 30, homeTeamId: 14, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Hopa vs Bulancak
-  { id: 'k30_5', week: 30, homeTeamId: 6, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Ereğli vs Orduspor 1967
-  { id: 'k30_6', week: 30, homeTeamId: 8, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Pazar vs Amasya
-  { id: 'k30_7', week: 30, homeTeamId: 1, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Sebat vs Yozgat
-  { id: 'k30_8', week: 30, homeTeamId: 9, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Tokat vs Düzce
-];
-
-
-// --- TAVUK EVİ EFLANİ SPOR DATA (BAL 4. GRUP) ---
-// Week 16 Standings
-const EFLANI_TEAMS = [
-  { id: 1, name: "Çarşambaspor", played: 16, won: 12, drawn: 3, lost: 1, gf: 33, ga: 7, gd: 26, pts: 39, form: [] },
-  { id: 2, name: "Çankırı Futbol SK", played: 16, won: 12, drawn: 2, lost: 2, gf: 35, ga: 11, gd: 24, pts: 38, form: [] },
-  { id: 3, name: "Ladik Belediyespor", played: 16, won: 9, drawn: 5, lost: 2, gf: 24, ga: 12, gd: 12, pts: 32, form: [] },
-  { id: 4, name: "Sorgun Belediyespor", played: 16, won: 8, drawn: 5, lost: 3, gf: 25, ga: 15, gd: 10, pts: 29, form: [] },
-  { id: 5, name: "Devrek Belediyespor", played: 16, won: 7, drawn: 3, lost: 6, gf: 27, ga: 16, gd: 11, pts: 24, form: [] },
-  { id: 6, name: "1930 Bafra Spor", played: 16, won: 7, drawn: 3, lost: 6, gf: 19, ga: 20, gd: -1, pts: 24, form: [] },
-  { id: 7, name: "Turhal 60 Futbol SK", played: 16, won: 5, drawn: 7, lost: 4, gf: 26, ga: 17, gd: 9, pts: 22, form: [] },
-  { id: 8, name: "Sinopspor", played: 16, won: 5, drawn: 5, lost: 6, gf: 19, ga: 19, gd: 0, pts: 20, form: [] },
-  { id: 9, name: "AVS Çaycuma Spor Kulübü", played: 16, won: 6, drawn: 2, lost: 8, gf: 21, ga: 27, gd: -6, pts: 20, form: [] },
-  { id: 10, name: "Merzifonspor", played: 16, won: 5, drawn: 4, lost: 7, gf: 15, ga: 21, gd: -6, pts: 19, form: [] },
-  { id: 11, name: "Tavuk Evi Eflani Spor Kulübü", played: 16, won: 3, drawn: 7, lost: 6, gf: 18, ga: 23, gd: -5, pts: 16, form: [] },
-  { id: 12, name: "Yeniçağa Spor Kulübü", played: 16, won: 2, drawn: 3, lost: 11, gf: 14, ga: 33, gd: -19, pts: 9, form: [] },
-  { id: 13, name: "Bartınspor", played: 16, won: 2, drawn: 3, lost: 11, gf: 10, ga: 29, gd: -19, pts: 9, form: [] },
-  { id: 14, name: "Kırşehir Yetişen Yıldızlar Spor", played: 16, won: 2, drawn: 2, lost: 12, gf: 14, ga: 50, gd: -36, pts: 8, form: [] },
-];
-
-const EFLANI_FIXTURES = [
-  // Week 17
-  { id: 'e17_1', week: 17, homeTeamId: 13, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Bartınspor - ASD Eflani Spor
-  { id: 'e17_2', week: 17, homeTeamId: 6, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // 1930 Bafraspor - Sorgun Belediyespor
-  { id: 'e17_3', week: 17, homeTeamId: 2, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Çankırı Futbol SK - Çarşambaspor
-  { id: 'e17_4', week: 17, homeTeamId: 12, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // Yeniçağa Spor - Kırşehir Yetişen Yıldızlar
-  { id: 'e17_5', week: 17, homeTeamId: 8, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Sinopspor - Devrek Belediyespor
-  { id: 'e17_6', week: 17, homeTeamId: 9, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // AVS Çaycumaspor - Merzifonspor
-  { id: 'e17_7', week: 17, homeTeamId: 3, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Ladik Belediyespor - Turhal 60 Futbol SK
-
-  // Week 18
-  { id: 'e18_1', week: 18, homeTeamId: 11, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // ASD Eflani Spor - AVS Çaycumaspor
-  { id: 'e18_2', week: 18, homeTeamId: 14, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Kırşehir Yetişen Yıldızlar - Bartınspor
-  { id: 'e18_3', week: 18, homeTeamId: 10, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Merzifonspor - Yeniçağa Spor
-  { id: 'e18_4', week: 18, homeTeamId: 1, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Çarşambaspor - Sorgun Belediyespor
-  { id: 'e18_5', week: 18, homeTeamId: 7, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Turhal 60 Futbol SK - Çankırı Futbol SK
-  { id: 'e18_6', week: 18, homeTeamId: 5, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Devrek Belediyespor - Ladik Belediyespor
-  { id: 'e18_7', week: 18, homeTeamId: 8, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Sinopspor - 1930 Bafraspor
-
-  // Week 19
-  { id: 'e19_1', week: 19, homeTeamId: 2, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Çankırı Futbol SK - ASD Eflani Spor
-  { id: 'e19_2', week: 19, homeTeamId: 12, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Yeniçağa Spor - Bartınspor
-  { id: 'e19_3', week: 19, homeTeamId: 4, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Sorgun Belediyespor - Merzifonspor
-  { id: 'e19_4', week: 19, homeTeamId: 3, awayTeamId: 8, homeScore: null, awayScore: null, isPlayed: false }, // Ladik Belediyespor - Sinopspor
-  { id: 'e19_5', week: 19, homeTeamId: 9, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // AVS Çaycumaspor - Kırşehir Yetişen Yıldızlar
-  { id: 'e19_6', week: 19, homeTeamId: 7, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Turhal 60 Futbol SK - Devrek Belediyespor
-  { id: 'e19_7', week: 19, homeTeamId: 6, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // 1930 Bafraspor - Çarşambaspor
-
-  // Week 20
-  { id: 'e20_1', week: 20, homeTeamId: 11, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // ASD Eflani Spor - 1930 Bafraspor
-  { id: 'e20_2', week: 20, homeTeamId: 13, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Bartınspor - AVS Çaycumaspor
-  { id: 'e20_3', week: 20, homeTeamId: 8, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Sinopspor - Turhal 60 Futbol SK
-  { id: 'e20_4', week: 20, homeTeamId: 10, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Merzifonspor - Çarşambaspor
-  { id: 'e20_5', week: 20, homeTeamId: 5, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Devrek Belediyespor - Çankırı Futbol SK
-  { id: 'e20_6', week: 20, homeTeamId: 14, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Kırşehir Yetişen Yıldızlar - Yeniçağa Spor
-  { id: 'e20_7', week: 20, homeTeamId: 3, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Ladik Belediyespor - Sorgun Belediyespor
-
-  // Week 21
-  { id: 'e21_1', week: 21, homeTeamId: 8, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Sinopspor - ASD Eflani Spor
-  { id: 'e21_2', week: 21, homeTeamId: 2, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Çankırı Futbol SK - Ladik Belediyespor
-  { id: 'e21_3', week: 21, homeTeamId: 6, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // 1930 Bafraspor - Merzifonspor
-  { id: 'e21_4', week: 21, homeTeamId: 1, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Çarşambaspor - Devrek Belediyespor
-  { id: 'e21_5', week: 21, homeTeamId: 7, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // Turhal 60 Futbol SK - Kırşehir Yetişen Yıldızlar
-  { id: 'e21_6', week: 21, homeTeamId: 12, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Yeniçağa Spor - AVS Çaycumaspor
-  { id: 'e21_7', week: 21, homeTeamId: 4, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Sorgun Belediyespor - Bartınspor
-
-  // Week 22
-  { id: 'e22_1', week: 22, homeTeamId: 11, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // ASD Eflani Spor - Ladik Belediyespor
-  { id: 'e22_2', week: 22, homeTeamId: 13, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Bartınspor - 1930 Bafraspor
-  { id: 'e22_3', week: 22, homeTeamId: 5, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Devrek Belediyespor - Merzifonspor
-  { id: 'e22_4', week: 22, homeTeamId: 14, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Kırşehir Yetişen Yıldızlar - Çarşambaspor
-  { id: 'e22_5', week: 22, homeTeamId: 9, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // AVS Çaycumaspor - Turhal 60 Futbol SK
-  { id: 'e22_6', week: 22, homeTeamId: 12, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Yeniçağa Spor - Sorgun Belediyespor
-  { id: 'e22_7', week: 22, homeTeamId: 8, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Sinopspor - Çankırı Futbol SK
-
-  // Week 23
-  { id: 'e23_1', week: 23, homeTeamId: 7, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Turhal 60 Futbol SK - ASD Eflani Spor
-  { id: 'e23_2', week: 23, homeTeamId: 3, awayTeamId: 8, homeScore: null, awayScore: null, isPlayed: false }, // Ladik Belediyespor - Sinopspor
-  { id: 'e23_3', week: 23, homeTeamId: 10, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Merzifonspor - Bartınspor
-  { id: 'e23_4', week: 23, homeTeamId: 1, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Çarşambaspor - AVS Çaycumaspor
-  { id: 'e23_5', week: 23, homeTeamId: 4, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Sorgun Belediyespor - Devrek Belediyespor
-  { id: 'e23_6', week: 23, homeTeamId: 6, awayTeamId: 14, homeScore: null, awayScore: null, isPlayed: false }, // 1930 Bafraspor - Kırşehir Yetişen Yıldızlar
-  { id: 'e23_7', week: 23, homeTeamId: 2, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // Çankırı Futbol SK - Yeniçağa Spor
-
-  // Week 24
-  { id: 'e24_1', week: 24, homeTeamId: 11, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // ASD Eflani Spor - Devrek Belediyespor
-  { id: 'e24_2', week: 24, homeTeamId: 13, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Bartınspor - Ladik Belediyespor
-  { id: 'e24_3', week: 24, homeTeamId: 14, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Kırşehir Yetişen Yıldızlar - Merzifonspor
-  { id: 'e24_4', week: 24, homeTeamId: 9, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // AVS Çaycumaspor - Çarşambaspor
-  { id: 'e24_5', week: 24, homeTeamId: 12, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Yeniçağa Spor - Turhal 60 Futbol SK
-  { id: 'e24_6', week: 24, homeTeamId: 8, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Sinopspor - Sorgun Belediyespor
-  { id: 'e24_7', week: 24, homeTeamId: 2, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Çankırı Futbol SK - 1930 Bafraspor
-
-  // Week 25
-  { id: 'e25_1', week: 25, homeTeamId: 4, awayTeamId: 11, homeScore: null, awayScore: null, isPlayed: false }, // Sorgun Belediyespor - ASD Eflani Spor
-  { id: 'e25_2', week: 25, homeTeamId: 5, awayTeamId: 13, homeScore: null, awayScore: null, isPlayed: false }, // Devrek Belediyespor - Bartınspor
-  { id: 'e25_3', week: 25, homeTeamId: 10, awayTeamId: 9, homeScore: null, awayScore: null, isPlayed: false }, // Merzifonspor - AVS Çaycumaspor
-  { id: 'e25_4', week: 25, homeTeamId: 3, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Ladik Belediyespor - Çankırı Futbol SK
-  { id: 'e25_5', week: 25, homeTeamId: 7, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Turhal 60 Futbol SK - Çarşambaspor
-  { id: 'e25_6', week: 25, homeTeamId: 6, awayTeamId: 12, homeScore: null, awayScore: null, isPlayed: false }, // 1930 Bafraspor - Yeniçağa Spor
-  { id: 'e25_7', week: 25, homeTeamId: 14, awayTeamId: 8, homeScore: null, awayScore: null, isPlayed: false }, // Kırşehir Yetişen Yıldızlar - Sinopspor
-
-  // Week 26 (Final)
-  { id: 'e26_1', week: 26, homeTeamId: 11, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // ASD Eflani Spor - Çarşambaspor
-  { id: 'e26_2', week: 26, homeTeamId: 13, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Bartınspor - Turhal 60 Futbol SK
-  { id: 'e26_3', week: 26, homeTeamId: 8, awayTeamId: 10, homeScore: null, awayScore: null, isPlayed: false }, // Sinopspor - Merzifonspor
-  { id: 'e26_4', week: 26, homeTeamId: 12, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Yeniçağa Spor - Ladik Belediyespor
-  { id: 'e26_5', week: 26, homeTeamId: 2, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Çankırı Futbol SK - Sorgun Belediyespor
-  { id: 'e26_6', week: 26, homeTeamId: 9, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // AVS Çaycumaspor - 1930 Bafraspor
-  { id: 'e26_7', week: 26, homeTeamId: 14, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Kırşehir Yetişen Yıldızlar - Devrek Belediyespor
-];
-
-// --- KARABÜK 1. AMATÖR A GRUBU DATA ---
-const AMATOR_A_TEAMS = [
-  { id: 1, name: "Eskipazar Belediyespor", played: 6, won: 5, drawn: 1, lost: 0, gf: 51, ga: 7, gd: 44, pts: 16, form: [] },
-  { id: 2, name: "Safranbolu Bağlarspor", played: 6, won: 5, drawn: 1, lost: 0, gf: 43, ga: 4, gd: 39, pts: 16, form: [] },
-  { id: 3, name: "Yeşil Yenicespor", played: 6, won: 3, drawn: 1, lost: 2, gf: 16, ga: 23, gd: -7, pts: 10, form: [] },
-  { id: 4, name: "Anadolu Gençlikspor", played: 6, won: 3, drawn: 0, lost: 3, gf: 15, ga: 19, gd: -4, pts: 9, form: [] },
-  { id: 5, name: "Esentepe 3 Nisan Spor", played: 6, won: 1, drawn: 2, lost: 3, gf: 12, ga: 21, gd: -9, pts: 5, form: [] },
-  { id: 6, name: "Beşbinevler Gücüspor", played: 6, won: 1, drawn: 0, lost: 5, gf: 4, ga: 22, gd: -18, pts: 3, form: [] },
-  { id: 7, name: "Bozkurt 78 Spor", played: 6, won: 0, drawn: 1, lost: 5, gf: 7, ga: 52, gd: -45, pts: 1, form: [] },
-];
-
-const AMATOR_A_FIXTURES = [
-  // Week 8
-  { id: 'a8_1', week: 8, homeTeamId: 7, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Bozkurt 78 vs Yeşil Yenice
-  { id: 'a8_2', week: 8, homeTeamId: 6, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Beşbinevler vs Saf. Bağlar
-  { id: 'a8_3', week: 8, homeTeamId: 5, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // 3 Nisan vs Eskipazar
+const App: React.FC = () => {
+  // State for active league
+  const [activeLeagueId, setActiveLeagueId] = useState<string>('karabuk');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showCombinedExport, setShowCombinedExport] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   
-  // Week 9
-  { id: 'a9_1', week: 9, homeTeamId: 2, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Saf. Bağlar vs Anadolu Gençlik
-  { id: 'a9_2', week: 9, homeTeamId: 3, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Yeşil Yenice vs 3 Nisan
-  { id: 'a9_3', week: 9, homeTeamId: 1, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Eskipazar vs Beşbinevler
+  // Get current league config
+  const currentLeague = LEAGUES[activeLeagueId];
 
-  // Week 10
-  { id: 'a10_1', week: 10, homeTeamId: 5, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // 3 Nisan vs Bozkurt 78
-  { id: 'a10_2', week: 10, homeTeamId: 4, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Anadolu Gençlik vs Eskipazar
-  { id: 'a10_3', week: 10, homeTeamId: 6, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Beşbinevler vs Yeşil Yenice
+  const [fixtures, setFixtures] = useState<Match[]>([...currentLeague.fixtures]);
+  const [exportFormat, setExportFormat] = useState<'post' | 'story' | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'fixtures' | 'standings'>('standings');
+  
+  // New state for image preview modal
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
-  // Week 11
-  { id: 'a11_1', week: 11, homeTeamId: 1, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Eskipazar vs Saf. Bağlar
-  { id: 'a11_2', week: 11, homeTeamId: 7, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Bozkurt 78 vs Beşbinevler
-  { id: 'a11_3', week: 11, homeTeamId: 3, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Yeşil Yenice vs Anadolu Gençlik
-
-  // Week 12
-  { id: 'a12_1', week: 12, homeTeamId: 6, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Beşbinevler vs 3 Nisan
-  { id: 'a12_2', week: 12, homeTeamId: 2, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Saf. Bağlar vs Yeşil Yenice
-  { id: 'a12_3', week: 12, homeTeamId: 4, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Anadolu Gençlik vs Bozkurt 78
-
-  // Week 13
-  { id: 'a13_1', week: 13, homeTeamId: 3, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Yeşil Yenice vs Eskipazar
-  { id: 'a13_2', week: 13, homeTeamId: 5, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // 3 Nisan vs Anadolu Gençlik
-  { id: 'a13_3', week: 13, homeTeamId: 7, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // Bozkurt 78 vs Saf. Bağlar
-
-  // Week 14
-  { id: 'a14_1', week: 14, homeTeamId: 4, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Anadolu Gençlik vs Beşbinevler
-  { id: 'a14_2', week: 14, homeTeamId: 1, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Eskipazar vs Bozkurt 78
-  { id: 'a14_3', week: 14, homeTeamId: 2, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Saf. Bağlar vs 3 Nisan
-];
-
-// --- KARABÜK 1. AMATÖR B GRUBU DATA ---
-const AMATOR_B_TEAMS = [
-  { id: 1, name: "Yortanspor", played: 6, won: 5, drawn: 1, lost: 0, gf: 39, ga: 2, gd: 37, pts: 16, form: [] },
-  { id: 2, name: "Safranboluspor", played: 6, won: 5, drawn: 1, lost: 0, gf: 33, ga: 2, gd: 31, pts: 16, form: [] },
-  { id: 3, name: "Rüzgarlı FK", played: 6, won: 4, drawn: 0, lost: 2, gf: 17, ga: 16, gd: 1, pts: 12, form: [] },
-  { id: 4, name: "5000 Evlerspor", played: 6, won: 3, drawn: 0, lost: 3, gf: 15, ga: 12, gd: 3, pts: 9, form: [] },
-  { id: 5, name: "Burunsuz Karabükgücü", played: 6, won: 2, drawn: 0, lost: 4, gf: 17, ga: 24, gd: -7, pts: 6, form: [] },
-  { id: 6, name: "Karabük Gençlerbirliği", played: 6, won: 1, drawn: 0, lost: 5, gf: 7, ga: 33, gd: -26, pts: 3, form: [] },
-  { id: 7, name: "Karabük Birlikspor", played: 6, won: 0, drawn: 0, lost: 6, gf: 8, ga: 47, gd: -39, pts: 0, form: [] },
-];
-
-const AMATOR_B_FIXTURES = [
-  // Week 8
-  { id: 'b8_1', week: 8, homeTeamId: 6, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // K. Gençlerbirliği vs Rüzgarlı
-  { id: 'b8_2', week: 8, homeTeamId: 2, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // Safranbolu vs Yortan
-  { id: 'b8_3', week: 8, homeTeamId: 5, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Burunsuz vs K. Birlik
-
-  // Week 9
-  { id: 'b9_1', week: 9, homeTeamId: 1, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Yortan vs 5000 Evler
-  { id: 'b9_2', week: 9, homeTeamId: 3, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Rüzgarlı vs Burunsuz
-  { id: 'b9_3', week: 9, homeTeamId: 7, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // K. Birlik vs Safranbolu
-
-  // Week 10
-  { id: 'b10_1', week: 10, homeTeamId: 5, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // Burunsuz vs K. Gençlerbirliği
-  { id: 'b10_2', week: 10, homeTeamId: 4, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // 5000 Evler vs K. Birlik
-  { id: 'b10_3', week: 10, homeTeamId: 2, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Safranbolu vs Rüzgarlı
-
-  // Week 11
-  { id: 'b11_1', week: 11, homeTeamId: 7, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // K. Birlik vs Yortan
-  { id: 'b11_2', week: 11, homeTeamId: 6, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // K. Gençlerbirliği vs Safranbolu
-  { id: 'b11_3', week: 11, homeTeamId: 3, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Rüzgarlı vs 5000 Evler
-
-  // Week 12
-  { id: 'b12_1', week: 12, homeTeamId: 2, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Safranbolu vs Burunsuz
-  { id: 'b12_2', week: 12, homeTeamId: 1, awayTeamId: 3, homeScore: null, awayScore: null, isPlayed: false }, // Yortan vs Rüzgarlı
-  { id: 'b12_3', week: 12, homeTeamId: 4, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // 5000 Evler vs K. Gençlerbirliği
-
-  // Week 13
-  { id: 'b13_1', week: 13, homeTeamId: 3, awayTeamId: 7, homeScore: null, awayScore: null, isPlayed: false }, // Rüzgarlı vs K. Birlik
-  { id: 'b13_2', week: 13, homeTeamId: 5, awayTeamId: 4, homeScore: null, awayScore: null, isPlayed: false }, // Burunsuz vs 5000 Evler
-  { id: 'b13_3', week: 13, homeTeamId: 6, awayTeamId: 1, homeScore: null, awayScore: null, isPlayed: false }, // K. Gençlerbirliği vs Yortan
-
-  // Week 14
-  { id: 'b14_1', week: 14, homeTeamId: 4, awayTeamId: 2, homeScore: null, awayScore: null, isPlayed: false }, // 5000 Evler vs Safranbolu
-  { id: 'b14_2', week: 14, homeTeamId: 7, awayTeamId: 6, homeScore: null, awayScore: null, isPlayed: false }, // K. Birlik vs K. Gençlerbirliği
-  { id: 'b14_3', week: 14, homeTeamId: 1, awayTeamId: 5, homeScore: null, awayScore: null, isPlayed: false }, // Yortan vs Burunsuz
-];
-
-
-export const LEAGUES: Record<string, LeagueData> = {
-  eflani: {
-    id: 'eflani',
-    name: 'Tavuk Evi Eflani Spor',
-    leagueName: 'BÖLGESEL AMATÖR LİG 4. GRUP',
-    shortName: 'Eflani Spor',
-    currentWeek: 16,
-    targetTeamName: 'Eflani',
-    instagram: '@spor_eflani',
-    teams: EFLANI_TEAMS,
-    fixtures: EFLANI_FIXTURES,
-    theme: {
-      primary: 'bg-green-700',
-      secondary: 'bg-green-900',
-      accent: 'text-green-700',
-      gradient: 'from-green-600 to-green-800',
-      standingsHeaderBg: '#15803d',
-      standingsRowBg: 'bg-green-50',
-      exportGradient: 'linear-gradient(135deg, #14532d 0%, #16a34a 100%)',
-      iconColor: 'text-green-700'
+  // Load fixtures from local storage or constants when league changes
+  useEffect(() => {
+    const savedFixtures = localStorage.getItem(`fixtures_${activeLeagueId}`);
+    if (savedFixtures) {
+      try {
+        setFixtures(JSON.parse(savedFixtures));
+      } catch (e) {
+        console.error("Failed to parse saved fixtures", e);
+        setFixtures([...LEAGUES[activeLeagueId].fixtures]);
+      }
+    } else {
+      setFixtures([...LEAGUES[activeLeagueId].fixtures]);
     }
-  },
-  karabuk: {
-    id: 'karabuk',
-    name: 'Karabük İdman Yurdu',
-    leagueName: 'TFF 3. LİG 3. GRUP',
-    shortName: 'KİY',
-    currentWeek: 22,
-    targetTeamName: 'Karabük İdman Yurdu',
-    instagram: '@karabukidmanyurduspor',
-    teams: KARABUK_TEAMS,
-    fixtures: KARABUK_FIXTURES,
-    theme: {
-      primary: 'bg-red-700',
-      secondary: 'bg-blue-900',
-      accent: 'text-red-700',
-      gradient: 'from-red-600 to-blue-800',
-      standingsHeaderBg: '#1e3a8a',
-      standingsRowBg: 'bg-slate-50',
-      exportGradient: 'linear-gradient(135deg, #1e3a8a 0%, #dc2626 100%)',
-      iconColor: 'text-red-700'
+  }, [activeLeagueId]);
+
+  const handleSaveFixtures = () => {
+    try {
+      localStorage.setItem(`fixtures_${activeLeagueId}`, JSON.stringify(fixtures));
+      alert("Fikstür ve skorlar başarıyla kaydedildi! Sayfayı yenileseniz bile verileriniz korunacaktır.");
+    } catch (error) {
+      console.error("Save failed", error);
+      alert("Kaydetme sırasında bir hata oluştu.");
     }
-  },
-  amator_a: {
-    id: 'amator_a',
-    name: '1. Amatör A Grubu',
-    leagueName: 'KARABÜK 1. AMATÖR A GRUBU',
-    shortName: 'Amator A',
-    currentWeek: 7,
-    targetTeamName: '', 
-    instagram: '@sporkarabuk',
-    teams: AMATOR_A_TEAMS,
-    fixtures: AMATOR_A_FIXTURES,
-    theme: {
-      primary: 'bg-orange-700',
-      secondary: 'bg-orange-900',
-      accent: 'text-orange-700',
-      gradient: 'from-orange-600 to-red-800',
-      standingsHeaderBg: '#c2410c',
-      standingsRowBg: 'bg-orange-50',
-      exportGradient: 'linear-gradient(135deg, #9a3412 0%, #7f1d1d 100%)',
-      iconColor: 'text-orange-700'
-    }
-  },
-  amator_b: {
-    id: 'amator_b',
-    name: '1. Amatör B Grubu',
-    leagueName: 'KARABÜK 1. AMATÖR B GRUBU',
-    shortName: 'Amator B',
-    currentWeek: 7,
-    targetTeamName: '', 
-    instagram: '@sporkarabuk',
-    teams: AMATOR_B_TEAMS,
-    fixtures: AMATOR_B_FIXTURES,
-    theme: {
-      primary: 'bg-red-800',
-      secondary: 'bg-slate-900',
-      accent: 'text-red-800',
-      gradient: 'from-red-700 to-slate-900',
-      standingsHeaderBg: '#991b1b',
-      standingsRowBg: 'bg-red-50',
-      exportGradient: 'linear-gradient(135deg, #991b1b 0%, #450a0a 100%)',
-      iconColor: 'text-red-800'
-    }
-  }
+  };
+
+  // Recalculate standings
+  const liveTeams = useMemo(() => {
+    return calculateLiveStandings(currentLeague.teams, fixtures);
+  }, [fixtures, currentLeague.teams]);
+
+  // Calculate dynamic week based on average matches played
+  const dynamicWeek = useMemo(() => {
+      if (liveTeams.length === 0) return currentLeague.currentWeek;
+      
+      const totalPlayed = liveTeams.reduce((acc, team) => acc + team.played, 0);
+      const avg = Math.round(totalPlayed / liveTeams.length);
+      
+      // If no matches played (avg 0), fallback to configured current week, otherwise use average
+      return avg === 0 ? currentLeague.currentWeek : avg;
+  }, [liveTeams, currentLeague.currentWeek]);
+
+  const handleUpdateScore = (matchId: string, homeScoreStr: string, awayScoreStr: string) => {
+    setFixtures(prev => prev.map(match => {
+      if (match.id === matchId) {
+        const homeScore = homeScoreStr === '' ? null : parseInt(homeScoreStr);
+        const awayScore = awayScoreStr === '' ? null : parseInt(awayScoreStr);
+        
+        return {
+          ...match,
+          homeScore,
+          awayScore,
+          isPlayed: homeScore !== null && awayScore !== null
+        };
+      }
+      return match;
+    }));
+  };
+
+  const handleUpdateMatchTeams = (matchId: string, homeTeamId: number, awayTeamId: number) => {
+    setFixtures(prev => prev.map(match => {
+      if (match.id === matchId) {
+        return {
+          ...match,
+          homeTeamId,
+          awayTeamId
+        };
+      }
+      return match;
+    }));
+  };
+
+  const handleExport = async (format: 'post' | 'story') => {
+    if (isDownloading) return;
+    setIsDownloading(true);
+    setExportFormat(format);
+
+    // Give React time to render the specific layout (post/story) before capturing
+    setTimeout(async () => {
+      try {
+          const element = document.getElementById('standings-table-capture');
+          if (!element) throw new Error("Element not found");
+
+          const canvas = await html2canvas(element, {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: null, // Transparent background handled by CSS
+              logging: false,
+          });
+
+          const dataUrl = canvas.toDataURL('image/png');
+
+          // 1. Try Native Web Share API (Mobile Experience)
+          if (navigator.share) {
+            try {
+                const blob = await (await fetch(dataUrl)).blob();
+                const file = new File([blob], `${currentLeague.id}-puan-durumu.png`, { type: 'image/png' });
+                
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'Puan Durumu',
+                        text: `${currentLeague.leagueName} Puan Durumu`,
+                    });
+                    setIsDownloading(false);
+                    setExportFormat(null);
+                    return; // Success, exit
+                }
+            } catch (shareError) {
+                console.log("Share API cancelled or failed, falling back to download/preview", shareError);
+                // Continue to fallback
+            }
+          }
+
+          // 2. Fallback: Show Preview Modal (Best for iOS PWA if Share fails)
+          // or Desktop Download
+          const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+          
+          if (isMobile) {
+              setPreviewImage(dataUrl);
+          } else {
+              // Desktop: Direct Download
+              const link = document.createElement('a');
+              link.href = dataUrl;
+              link.download = `${currentLeague.id}-puan-durumu-${format}.png`;
+              link.click();
+          }
+
+      } catch (err) {
+          console.error("Görsel oluşturulamadı", err);
+          alert("Görsel oluşturulurken bir hata meydana geldi.");
+      } finally {
+          setIsDownloading(false);
+          setExportFormat(null);
+      }
+    }, 150); // Increased timeout slightly for better rendering
+  };
+
+  // Theme constants shortcut
+  const theme = currentLeague.theme;
+
+  return (
+    <div className="h-[100dvh] flex flex-col bg-slate-100 font-inter overflow-hidden">
+      {/* Header - Fixed at top */}
+      <header className={`${theme.secondary} text-white shadow-lg z-50 border-b-4 border-white/10 transition-colors duration-500 shrink-0`}>
+        <div className="container mx-auto px-4 py-3">
+            {/* League Selector */}
+            <div className="relative z-50">
+                <button 
+                    onClick={() => setIsMenuOpen(!isMenuOpen)}
+                    className="w-full md:w-auto bg-black/20 hover:bg-black/30 border border-white/20 rounded-xl p-2 pr-4 flex items-center gap-3 transition-all active:scale-95 group"
+                >
+                    {/* Icon Box */}
+                    <div className="bg-white p-2.5 rounded-lg shadow-sm shrink-0">
+                        <BarChart3 className={`w-6 h-6 ${theme.accent}`} />
+                    </div>
+                    
+                    {/* Text Area */}
+                    <div className="flex flex-col items-start text-left">
+                        <span className="text-[10px] font-bold text-white/80 uppercase tracking-widest flex items-center gap-1 group-hover:text-white transition-colors">
+                            LİG / TAKIM DEĞİŞTİR 
+                            <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${isMenuOpen ? 'rotate-180' : ''}`} />
+                        </span>
+                        <h1 className="text-lg md:text-xl font-black text-white leading-none mt-1 uppercase tracking-tight">
+                            {currentLeague.name}
+                        </h1>
+                    </div>
+                </button>
+
+                {/* Dropdown Menu */}
+                {isMenuOpen && (
+                    <>
+                        {/* Backdrop */}
+                        <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[2px]" onClick={() => setIsMenuOpen(false)}></div>
+                        
+                        <div className="absolute top-full left-0 mt-3 w-80 bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 ring-1 ring-black/5">
+                             <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Mevcut Ligler</span>
+                                <span className="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full font-bold">Seçim Yapınız</span>
+                             </div>
+                             
+                             <div className="max-h-[60vh] overflow-y-auto">
+                                {Object.values(LEAGUES).map(league => {
+                                    const isActive = activeLeagueId === league.id;
+                                    return (
+                                        <button
+                                            key={league.id}
+                                            onClick={() => { setActiveLeagueId(league.id); setIsMenuOpen(false); }}
+                                            className={`w-full text-left px-4 py-4 text-sm font-bold border-b border-slate-50 flex items-center justify-between transition-colors
+                                                ${isActive ? 'bg-blue-50/50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}
+                                        >
+                                            <div className="flex flex-col">
+                                                <span className="text-base font-black uppercase">{league.name}</span>
+                                                <span className={`text-xs font-medium mt-0.5 ${isActive ? 'text-blue-500' : 'text-slate-400'}`}>
+                                                    {league.leagueName}
+                                                </span>
+                                            </div>
+                                            {isActive && <CheckCircle2 className="w-5 h-5 text-blue-600" />}
+                                        </button>
+                                    );
+                                })}
+                             </div>
+                        </div>
+                    </>
+                )}
+            </div>
+
+            {/* Settings Button */}
+            <div className="relative z-50 ml-auto">
+                <button 
+                    onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                    className="bg-black/20 hover:bg-black/30 border border-white/20 p-2.5 rounded-xl text-white transition-all active:scale-95"
+                >
+                    <Settings className="w-6 h-6" />
+                </button>
+                
+                {isSettingsOpen && (
+                    <>
+                        <div className="fixed inset-0 z-40" onClick={() => setIsSettingsOpen(false)}></div>
+                        <div className="absolute top-full right-0 mt-3 w-64 bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 ring-1 ring-black/5">
+                            <div className="px-4 py-3 bg-slate-50 border-b border-slate-100">
+                                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Ayarlar & Araçlar</span>
+                            </div>
+                            <button
+                                onClick={() => { setShowCombinedExport(true); setIsSettingsOpen(false); }}
+                                className="w-full text-left px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 border-b border-slate-50 flex items-center gap-3"
+                            >
+                                <Image className="w-4 h-4 text-purple-600" />
+                                1. Amatör (A+B) Ortak Puan
+                            </button>
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
+      </header>
+
+      {/* Main Content Area - Flexible height */}
+      <main className="flex-1 flex flex-col overflow-hidden relative">
+
+        {/* Mobile Tab Navigation - Fixed under header on mobile */}
+        <div className="lg:hidden shrink-0 z-30 bg-slate-100 px-2 pt-2 pb-2">
+            <div className="flex bg-white p-1 rounded-xl shadow-sm border border-slate-200">
+                <button 
+                    onClick={() => setActiveTab('standings')}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all ${
+                        activeTab === 'standings' 
+                        ? `${theme.primary} text-white shadow-md` 
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                >
+                    <Trophy className="w-4 h-4" />
+                    Puan Durumu
+                </button>
+                <button 
+                    onClick={() => setActiveTab('fixtures')}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all ${
+                        activeTab === 'fixtures' 
+                        ? `${theme.primary} text-white shadow-md` 
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                >
+                    <Calendar className="w-4 h-4" />
+                    Fikstür & Skor
+                </button>
+            </div>
+        </div>
+
+        {/* Scrollable Content Container */}
+        <div className="flex-1 overflow-hidden container mx-auto lg:px-4">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 h-full">
+            
+            {/* Left Column: Fixtures */}
+            <div className={`lg:col-span-5 flex flex-col gap-4 h-full overflow-y-auto pb-20 lg:pb-0 px-2 lg:px-0 pt-2 lg:pt-8 ${activeTab === 'fixtures' ? 'block' : 'hidden lg:block'}`}>
+                {/* Info Box */}
+                <div className="bg-white p-3 rounded-lg shadow-sm border border-slate-200 flex items-center justify-between shrink-0">
+                    <div>
+                    <h2 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+                        <span className={`w-1.5 h-6 rounded-full ${theme.primary}`}></span>
+                        Fikstür & Skor
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">Skorları girin, tablo güncellensin.</p>
+                    </div>
+                </div>
+                
+                {/* Fixture List - Scrollable */}
+                <FixtureList 
+                    matches={fixtures} 
+                    teams={currentLeague.teams} 
+                    onUpdateScore={handleUpdateScore}
+                    onUpdateMatchTeams={handleUpdateMatchTeams}
+                    onSave={handleSaveFixtures}
+                    theme={theme}
+                    targetTeamName={currentLeague.targetTeamName}
+                />
+            </div>
+
+            {/* Right Column: Standings */}
+            <div className={`lg:col-span-7 h-full overflow-y-auto pb-20 lg:pb-0 px-2 lg:px-0 pt-2 lg:pt-8 ${activeTab === 'standings' ? 'block' : 'hidden lg:block'}`}>
+                {/* Action Buttons */}
+                <div className="flex items-center justify-end mb-4 gap-2 shrink-0">
+                    <button 
+                    onClick={() => handleExport('post')}
+                    disabled={isDownloading}
+                    className={`flex items-center gap-2 px-3 py-2 bg-gradient-to-r ${theme.gradient} text-white rounded-lg shadow-lg transition-all transform hover:scale-105 font-bold text-xs sm:text-sm`}
+                    >
+                        {isDownloading && exportFormat === 'post' ? (
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                            <Image className="w-4 h-4" />
+                        )}
+                        <span>Gönderi (4:5)</span>
+                    </button>
+
+                    <button 
+                    onClick={() => handleExport('story')}
+                    disabled={isDownloading}
+                    className={`flex items-center gap-2 px-3 py-2 bg-gradient-to-r ${theme.gradient} text-white rounded-lg shadow-lg transition-all transform hover:scale-105 font-bold text-xs sm:text-sm opacity-90`}
+                    >
+                        {isDownloading && exportFormat === 'story' ? (
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                            <Smartphone className="w-4 h-4" />
+                        )}
+                        <span>Hikaye (9:16)</span>
+                    </button>
+                </div>
+
+                <StandingsTable 
+                    teams={liveTeams} 
+                    exportFormat={exportFormat} 
+                    currentWeek={dynamicWeek}
+                    leagueName={currentLeague.leagueName}
+                    shortName={currentLeague.shortName}
+                    instagram={currentLeague.instagram}
+                    targetTeamName={currentLeague.targetTeamName}
+                    theme={theme}
+                />
+                
+                <div className="mt-4 bg-slate-50 border border-slate-200 p-4 rounded-lg shadow-sm shrink-0 mb-8">
+                    <div className="flex items-start gap-3">
+                    <div className="p-2 bg-white rounded-full shrink-0 shadow-sm">
+                        <ArrowDown className={`w-5 h-5 ${theme.iconColor}`} />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-slate-900 text-sm">Otomatik Hesaplama</h4>
+                        <p className="text-sm text-slate-600 mt-1">
+                        Fikstür sekmesinden maç sonuçlarını girdiğinizde, puan durumu anlık olarak averaj ve puan kurallarına göre yeniden hesaplanır.
+                        </p>
+                    </div>
+                    </div>
+                </div>
+            </div>
+
+            </div>
+        </div>
+      </main>
+
+      {/* Combined Export Modal */}
+      {showCombinedExport && (
+        <CombinedStandingsExport onClose={() => setShowCombinedExport(false)} />
+      )}
+
+      {/* Image Preview Modal (Fallback for Mobile if Share fails) */}
+      {previewImage && (
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl relative">
+                {/* Modal Header */}
+                <div className="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                    <h3 className="font-bold text-slate-800">Görsel Hazır</h3>
+                    <button 
+                        onClick={() => setPreviewImage(null)}
+                        className="p-1 hover:bg-slate-200 rounded-full transition-colors"
+                    >
+                        <X className="w-6 h-6 text-slate-500" />
+                    </button>
+                </div>
+                
+                {/* Image Area */}
+                <div className="p-6 flex flex-col items-center bg-slate-100">
+                    <img src={previewImage} alt="Generated Standings" className="w-full h-auto rounded shadow-lg border border-white/20" />
+                    <p className="mt-4 text-xs text-center text-slate-500 font-medium">
+                        Görseli kaydetmek veya paylaşmak için üzerine <span className="text-slate-800 font-bold">basılı tutun</span>.
+                    </p>
+                </div>
+
+                {/* Modal Actions */}
+                <div className="p-4 border-t border-slate-100 flex gap-3">
+                     <button 
+                        onClick={() => {
+                             // Try share again manually
+                             fetch(previewImage)
+                                .then(res => res.blob())
+                                .then(blob => {
+                                    const file = new File([blob], "puan-durumu.png", { type: "image/png" });
+                                    if(navigator.share) navigator.share({ files: [file] });
+                                })
+                                .catch(() => alert("Paylaşım desteklenmiyor, lütfen resme basılı tutup kaydedin."));
+                        }}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-white shadow-lg ${theme.primary}`}
+                    >
+                        <Share className="w-4 h-4" />
+                        Paylaş
+                    </button>
+                    <button 
+                        onClick={() => setPreviewImage(null)}
+                        className="flex-1 py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                    >
+                        Kapat
+                    </button>
+                </div>
+            </div>
+        </div>
+      )}
+    </div>
+  );
 };
+
+export default App;

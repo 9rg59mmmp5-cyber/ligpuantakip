@@ -1,61 +1,52 @@
-import { Team, Match } from './types';
+export interface Team {
+  id: number;
+  name: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  gf: number; // Goals For
+  ga: number; // Goals Against
+  gd: number; // Goal Difference
+  pts: number; // Points
+  form: string[]; // Recent form (W, D, L) - optional
+}
 
-export const calculateLiveStandings = (initialTeams: Team[], matches: Match[]): Team[] => {
-  // Deep copy initial teams to avoid mutating constants
-  const liveTeams = initialTeams.map(t => ({ ...t }));
+export interface Match {
+  id: string;
+  week: number;
+  homeTeamId: number;
+  awayTeamId: number;
+  homeScore: number | null;
+  awayScore: number | null;
+  isPlayed: boolean;
+}
 
-  matches.forEach(match => {
-    if (match.isPlayed && match.homeScore !== null && match.awayScore !== null) {
-      const homeTeam = liveTeams.find(t => t.id === match.homeTeamId);
-      const awayTeam = liveTeams.find(t => t.id === match.awayTeamId);
+export interface ThemeConfig {
+  primary: string; // e.g. 'bg-red-700'
+  secondary: string; // e.g. 'bg-blue-900'
+  accent: string; // e.g. 'text-red-700'
+  gradient: string; // e.g. 'from-red-600 to-blue-800'
+  standingsHeaderBg: string; // Hex code for html2canvas
+  standingsRowBg: string; // Hex code for alternate rows
+  exportGradient: string; // CSS Gradient string
+  iconColor: string;
+}
 
-      if (homeTeam && awayTeam) {
-        // Update Played
-        homeTeam.played += 1;
-        awayTeam.played += 1;
+export interface LeagueData {
+  id: string;
+  name: string;
+  leagueName: string;
+  shortName: string;
+  currentWeek: number;
+  targetTeamName: string; // Name to highlight
+  instagram: string;
+  teams: Team[];
+  fixtures: Match[];
+  theme: ThemeConfig;
+}
 
-        // Update Goals
-        homeTeam.gf += match.homeScore;
-        homeTeam.ga += match.awayScore;
-        homeTeam.gd = homeTeam.gf - homeTeam.ga;
-
-        awayTeam.gf += match.awayScore;
-        awayTeam.ga += match.homeScore;
-        awayTeam.gd = awayTeam.gf - awayTeam.ga;
-
-        // Update Points
-        if (match.homeScore > match.awayScore) {
-          homeTeam.won += 1;
-          homeTeam.pts += 3;
-          awayTeam.lost += 1;
-          homeTeam.form = [...homeTeam.form.slice(-4), 'W'];
-          awayTeam.form = [...awayTeam.form.slice(-4), 'L'];
-        } else if (match.homeScore < match.awayScore) {
-          awayTeam.won += 1;
-          awayTeam.pts += 3;
-          homeTeam.lost += 1;
-          awayTeam.form = [...awayTeam.form.slice(-4), 'W'];
-          homeTeam.form = [...homeTeam.form.slice(-4), 'L'];
-        } else {
-          homeTeam.drawn += 1;
-          homeTeam.pts += 1;
-          awayTeam.drawn += 1;
-          awayTeam.pts += 1;
-          homeTeam.form = [...homeTeam.form.slice(-4), 'D'];
-          awayTeam.form = [...awayTeam.form.slice(-4), 'D'];
-        }
-      }
-    }
-  });
-
-  // Sort: Points DESC, then Goal Diff DESC, then Goals For DESC
-  return liveTeams.sort((a, b) => {
-    if (b.pts !== a.pts) return b.pts - a.pts;
-    if (b.gd !== a.gd) return b.gd - a.gd;
-    return b.gf - a.gf;
-  });
-};
-
-export const getTeamName = (teams: Team[], id: number) => {
-  return teams.find(t => t.id === id)?.name || 'Bilinmeyen Takım';
-};
+export interface LeagueState {
+  teams: Team[];
+  matches: Match[];
+}
